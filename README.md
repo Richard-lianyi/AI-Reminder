@@ -1,87 +1,64 @@
-# AI Reminder Assistant
+# AI Reminder
 
-A beginner-friendly reminder assistant built with FastAPI, SQLite, and a simple HTML frontend.
+A small reminder app with a FastAPI backend, SQLite storage and a single-page web UI. It is the groundwork for an assistant that will schedule reminders from plain language. **The AI part is not built yet.** What works today is the reminder engine underneath.
 
-This project allows users to create, manage, and track reminders through three states:
+<img src="docs/screenshot.png" width="450" alt="The app with a form for adding a reminder and a list of pending reminders">
 
-- Pending
-- Notified
-- Completed
+## How it works
 
-It is designed as a local MVP and also serves as a foundation for future AI-based natural language scheduling.
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Pending: add
+  Pending --> Notified: scheduled time reached
+  Notified --> Completed: mark as done
+  Pending --> Completed: mark as done
+```
 
-## Features
+A separate checker process looks for due reminders once a minute, prints them to its console and marks them as notified. Being notified and being done are separate states, so a reminder that has fired stays on the list until you complete it.
 
-- Add reminders from the web UI
-- Store reminders in SQLite
-- View pending reminders
-- View notified reminders
-- Mark reminders as completed
-- Delete reminders
-- Run a background reminder checker
-- Serve the frontend directly through FastAPI
+## Run it
 
-## Reminder Status Flow
+Requires Python 3.
 
-Each reminder moves through the following states:
+```bash
+pip install -r requirements.txt
+python -m uvicorn main:app --reload    # terminal 1: API and web page
+python reminder_checker.py             # terminal 2: marks due reminders
+```
 
-1. **Pending**  
-   The reminder has been created and is waiting for its scheduled time.
+Open <http://127.0.0.1:8000>. The page expects the API on port 8000.
 
-2. **Notified**  
-   The scheduled time has been reached, and the reminder checker has marked it as notified.
+On Windows, `start.bat` launches everything at once. `stop.bat` ends **every** running Python process, not only this app's.
 
-3. **Completed**  
-   The user manually marks the reminder as done.
+## API
 
-## Tech Stack
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/add?task=…&time=YYYY-MM-DD HH:MM` | Add a reminder |
+| `GET` | `/list` | Pending reminders |
+| `GET` | `/notified` | Reminders that have fired |
+| `GET` | `/completed` | Completed reminders |
+| `PUT` | `/complete/{id}` | Mark as done |
+| `DELETE` | `/delete/{id}` | Delete |
 
-- Python
-- FastAPI
-- SQLite
-- HTML / JavaScript
+FastAPI also serves interactive API docs at `/docs`.
 
-## Project Structure
+## Code
 
+| File | Contents |
+| --- | --- |
+| [`main.py`](main.py) | API routes, serves the web page |
+| [`database.py`](database.py) | Creates and upgrades the SQLite table |
+| [`reminder_checker.py`](reminder_checker.py) | Background check for due reminders |
+| [`index.html`](index.html) | Web UI |
 
-AI-reminder/
-│
-├── main.py                # FastAPI backend and API routes
-├── database.py            # SQLite database initialization
-├── reminder_checker.py    # Background checker for due reminders
-├── index.html             # Frontend UI
-├── reminders.db           # SQLite database file
-└── README.md              # Project documentation
+## Next steps
 
-## How to Run
-1. Start the FastAPI server
-py -m uvicorn main:app --reload
-2. Start the reminder checker in a second terminal
-py reminder_checker.py
-3. Open the app in your browser
-http://127.0.0.1:8000
-
-## Current API Routes
-POST /add — add a new reminder
-GET /list — get pending reminders
-GET /notified — get notified reminders
-GET /completed — get completed reminders
-PUT /complete/{reminder_id} — mark a reminder as completed
-DELETE /delete/{reminder_id} — delete a reminder
-GET / — open the frontend page
-
-## Example Workflow
-Add a reminder for a future time
-It appears in Pending
-When the time is reached, the checker moves it to Notified
-When the user clicks Mark as Done, it moves to Completed
-
-## Future Improvements
-In-page popup reminder
-Browser notifications
-Edit reminder feature
-Natural language input
-AI-based scheduling assistant
+- [ ] Natural-language input ("remind me to call the bank tomorrow at 3")
+- [ ] Browser notifications
+- [ ] Editing reminders
 
 ## Author
+
 Richard Chen
